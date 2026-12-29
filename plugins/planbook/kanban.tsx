@@ -100,6 +100,7 @@ export function Kanban({
 			</div>
 			{starting === undefined || edit === undefined ? null : (
 				<StartSheet
+					assistant={plan.assistant}
 					edit={edit}
 					issue={starting}
 					onClose={() => setStarting(undefined)}

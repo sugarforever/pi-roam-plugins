@@ -160,6 +160,7 @@ export function IssueScreen({
 			)}
 			{edit === undefined || asked === undefined ? null : asked === "start" ? (
 				<StartSheet
+					assistant={plan.assistant}
 					edit={edit}
 					issue={issue}
 					onClose={() => setAsked(undefined)}
@@ -185,12 +186,14 @@ export function IssueScreen({
 /** Gives the issue to a new session with a model, or to one of the project's sessions. */
 export function StartSheet({
 	issue,
+	assistant,
 	places,
 	edit,
 	onStarted,
 	onClose,
 }: {
 	readonly issue: Issue;
+	readonly assistant: SessionId | undefined;
 	readonly places: Places;
 	readonly edit: Edit;
 	readonly onStarted: (session: SessionId) => void;
@@ -205,7 +208,9 @@ export function StartSheet({
 	const [existing, setExisting] = useState("");
 	const model =
 		picked ?? (nearest.kind === "ready" ? nearest.defaults?.model : undefined) ?? firstOffered(models) ?? null;
-	const sessions = [...places.sessions.values()].filter((session) => session.project === issue.project);
+	const sessions = [...places.sessions.values()].filter(
+		(session) => session.project === issue.project && session.workspace !== assistant,
+	);
 	const refusal = offered.kind === "unavailable" ? offered.why : offered.kind === "failed" ? offered.error : undefined;
 	return (
 		<FormSheet

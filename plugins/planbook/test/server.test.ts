@@ -195,4 +195,39 @@ describe("an issue and its sessions", () => {
 			assert.equal(plan.runs!.value!.length, 1);
 		});
 	});
+
+	it("refuses the project's assistant, and gives the issue to another session", async () => {
+		const provider = await testModelProvider(
+			t,
+			{ workspace: project, by: owner, script: ["Working on it."] },
+			context,
+		);
+		const model = { provider, model: ids.model("faux-1"), thinking: "off" } as const;
+		const make = (name: string) =>
+			asServer(async (root) => {
+				const by = { kind: "person", person: owner.person } as const;
+				const things = await root.get(Things, {});
+				const made = { workspace: project, name, input: { model }, by };
+				return sessionOf((await makeWorkspace(things, SessionWorkspace, made, root)).workspace);
+			});
+		const assistant = await make("Planbook assistant");
+		const other = await make("Other");
+		await asOwner(async (plan, ctx) => {
+			await plan.setAssistant!({ project, session: assistant }, ctx);
+			const { id } = await plan.saveIssue!({ project, title: "Form" }, ctx);
+			await until(plan.issues!, (rows) => rows.length === 1, within("the issue", ctx));
+			const before = plan.issues!.value![0];
+			await assert.rejects(plan.startIssue!({ project, issue: id, session: assistant }, ctx), { code: "invalid" });
+			assert.deepEqual(plan.issues!.value, [before]);
+
+			await plan.startIssue!({ project, issue: id, session: other }, ctx);
+			await until(plan.issues!, (rows) => rows[0]?.session === other, within("the other session", ctx));
+			// The refused start left nothing in the issue's history.
+			await until(plan.runs!, (rows) => rows.length > 0, within("the session", ctx));
+			assert.deepEqual(
+				plan.runs!.value!.map(({ session }) => session),
+				[other],
+			);
+		});
+	});
 });

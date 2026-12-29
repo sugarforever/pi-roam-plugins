@@ -18,6 +18,7 @@ export const messages = planbookPlugin.messages({
 		noSession: "You can't open that session.",
 		closed: "The issue is closed.",
 		alreadyRunning: "A session is already working on this issue.",
+		assistantPlans: "The project's assistant can't take an issue. Pick another session.",
 		notYours: "Only the session working on an issue can hand it in.",
 		// Projects
 		projects: "Projects",
