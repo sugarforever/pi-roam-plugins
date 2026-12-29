@@ -26,6 +26,7 @@ import {
 import {
 	Body,
 	FeatureChange,
+	FullIssue,
 	Id,
 	IssueChange,
 	MilestoneChange,
@@ -35,6 +36,7 @@ import {
 } from "./contract.ts";
 
 const READ = agentTool(PlanKind.name, "read");
+const READ_ISSUE = agentTool(PlanKind.name, "read-issue");
 const Made = obj({ id: Id });
 
 export default defineFacet((_host, self) => {
@@ -45,12 +47,14 @@ export default defineFacet((_host, self) => {
 		instructions:
 			"A milestone holds features; a feature has requirements (each something a person can check) and one or more " +
 			"issues; an issue is one piece of work for one session, and a bug may stand alone. Read the plan before you " +
-			"change it, and don't make what is there already. When asked to plan or break down something larger, show " +
+			"change it, and don't make what is there already; read an issue in full before you change its `body` or when " +
+			"its details or report matter. When asked to plan or break down something larger, show " +
 			"your draft and wait for a yes before you write it; a single clear request you just do. Start an issue only " +
 			"when asked to. You can't close issues, confirm requirements, complete milestones or delete: the person does " +
 			"that in Planbook. Write names and texts in the person's language.",
 		tools: ({ here, agent }) => [
 			read(here),
+			readIssue(here),
 			save(
 				here,
 				"save-milestone",
@@ -79,8 +83,9 @@ export default defineFacet((_host, self) => {
 				here,
 				"save-issue",
 				"issue",
-				"a new one needs `title`; `body` is what a session with no other context needs to do it; `type` is task, bug or " +
-					"chore; `feature` is its feature's id, `milestone` one only without a feature",
+				"a new one needs `title`; `body` is what a session with no other context needs to do it, and a change replaces " +
+					`all of it, so read it first with ${READ_ISSUE}; ` +
+					"`type` is task, bug or chore; `feature` is its feature's id, `milestone` one only without a feature",
 				IssueChange,
 				(plan) => plan.saveIssue,
 			),
@@ -110,8 +115,8 @@ function read(here: SessionObjects["here"]) {
 	return defineTool({
 		name: "read",
 		description:
-			"Reads your project's whole plan. An issue's `status` is todo, doing, review (handed in, for a person to check) " +
-			"or done; `activity` is what its session does now.",
+			"Reads your project's whole plan, its issues without `body` and `report`. An issue's `status` is todo, doing, " +
+			"review (handed in, for a person to check) or done; `activity` is what its session does now.",
 		parameters: obj({}),
 		structuredOutputSchema: Snapshot,
 		replay: "safe",
@@ -120,6 +125,25 @@ function read(here: SessionObjects["here"]) {
 				await chord(async (ctx) => {
 					const { plan, project } = await openPlan(here, ctx);
 					return plan.snapshot({ project }, ctx);
+				}, context),
+			),
+	});
+}
+
+function readIssue(here: SessionObjects["here"]) {
+	return defineTool({
+		name: "read-issue",
+		description:
+			`Reads issue \`issue\` (its id, from ${READ}) in full, with its \`body\` and \`report\`: before you change its ` +
+			"`body`, or when its details or report matter.",
+		parameters: obj({ issue: Id }),
+		structuredOutputSchema: FullIssue,
+		replay: "safe",
+		execute: async ({ issue }, _api, context) =>
+			answered(
+				await chord(async (ctx) => {
+					const { plan, project } = await openPlan(here, ctx);
+					return plan.readIssue({ project, issue }, ctx);
 				}, context),
 			),
 	});
