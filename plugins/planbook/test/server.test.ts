@@ -263,6 +263,17 @@ describe("an issue and its sessions", () => {
 			});
 		});
 
+		it("stops a run whose issue was closed while it was being started", async () => {
+			const model = await longRunning();
+			await asOwner(async (plan, ctx) => {
+				const { id } = await plan.saveIssue!({ project, title: "Form" }, ctx);
+				const started = plan.startIssue!({ project, issue: id, model }, ctx);
+				await until(plan.issues!, (rows) => rows[0]?.status === "doing", within("the issue given", ctx));
+				await plan.setStatus!({ issue: id, status: "done" }, ctx);
+				assert.equal(await stateOf((await started).session), "idle");
+			});
+		});
+
 		it("leaves a session running that has another issue in progress", async () => {
 			const model = await longRunning();
 			await asOwner(async (plan, ctx) => {
@@ -281,6 +292,15 @@ describe("an issue and its sessions", () => {
 				// The last one in progress takes the run with it.
 				await plan.setStatus!({ issue: third, status: "done" }, ctx);
 				assert.equal(await stateOf(session), "idle");
+			});
+		});
+
+		it("works for an issue without a session", async () => {
+			await asOwner(async (plan, ctx) => {
+				const { id } = await plan.saveIssue!({ project, title: "Form" }, ctx);
+				await plan.setStatus!({ issue: id, status: "doing" }, ctx);
+				await plan.setStatus!({ issue: id, status: "done" }, ctx);
+				await until(plan.issues!, (rows) => rows[0]?.status === "done", within("the issue closed", ctx));
 			});
 		});
 

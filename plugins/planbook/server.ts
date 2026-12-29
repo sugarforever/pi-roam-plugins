@@ -89,10 +89,10 @@ export default defineFacet((host) => {
 				await asServer(async (root) => (await root.get(SessionControl, { session })).stop({}, root), ctx);
 			}
 
-			/** Stops the run for `issue`, just closed or deleted, unless its session has another issue in progress. */
-			async function stopLeft(issue: Issue | null, ctx: Call): Promise<void> {
-				if (issue === null || issue.status !== "doing" || issue.session === "") return;
-				const session = issue.session as SessionId;
+			/** Stops session `id` (`""`: none), whose issue was just closed or deleted, unless it has another in progress. */
+			async function stopLeft(id: string, ctx: Call): Promise<void> {
+				if (id === "") return;
+				const session = id as SessionId;
 				if ((await store.ofSession({ session }, ctx)).some(({ status }) => status === "doing")) return;
 				try {
 					await stop(session, ctx);
@@ -213,6 +213,9 @@ export default defineFacet((host) => {
 							(each) => feature !== undefined && each.feature === feature.id,
 						);
 						await tell(session, briefOf(issue, feature, requirements), crypto.randomUUID(), ctx);
+						// Closed or deleted before the brief arrived: there was no run to stop yet.
+						const now = await store.issue({ id }, ctx);
+						if (now === null || now.status === "done") await stopLeft(session, ctx);
 						return { session };
 					} finally {
 						starting.delete(id);
@@ -242,7 +245,7 @@ export default defineFacet((host) => {
 					const issue = await issueOf(id, ctx);
 					await store.setStatus({ id, status, report: issue.report }, ctx);
 					// Closed first: a hand-in while the run stops is refused.
-					if (status === "done") await stopLeft(issue, ctx);
+					if (status === "done" && issue.status === "doing") await stopLeft(issue.session, ctx);
 					return null;
 				},
 				confirm: ({ requirement: id, confirmed }, ctx) => store.confirm({ id, confirmed }, ctx),
@@ -250,7 +253,7 @@ export default defineFacet((host) => {
 				remove: async (args, ctx) => {
 					const issue = args.sort === "issue" ? await store.issue({ id: args.id }, ctx) : null;
 					await store.remove(args, ctx);
-					await stopLeft(issue, ctx);
+					if (issue?.status === "doing") await stopLeft(issue.session, ctx);
 					return null;
 				},
 				stopSession: async ({ issue: id }, ctx) => {
