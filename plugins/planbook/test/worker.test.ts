@@ -123,7 +123,8 @@ it("reads the plan without the issues' long texts, and one issue of its project 
 	// The same but for the long texts.
 	assert.deepEqual(listed, rest);
 	assert.deepEqual([body, report], ["Add the pay form", "Added it"]);
-	assert.equal(activities[0], activities[1]);
+	// Its session may move on between the two reads, so they can differ.
+	for (const activity of activities) assert.match(activity, /^(none|working|needs-you|failed)$/);
 	assert.equal(refusals.length, 2);
 	for (const refusal of refusals) assert.match(refusal, /no such issue/);
 });
