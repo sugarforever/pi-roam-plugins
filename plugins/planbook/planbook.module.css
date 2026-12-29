@@ -1,0 +1,696 @@
+.app {
+	display: grid;
+	grid-template-columns: 13rem minmax(0, 1fr) 16rem;
+	block-size: 100%;
+	min-block-size: 0;
+	background: var(--semantic-color-background-canvas);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+}
+
+.app[data-session] {
+	grid-template-columns: 13rem minmax(0, 1fr) minmax(26rem, 1.1fr) 16rem;
+}
+
+.app ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.projects,
+.sessions {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-block-size: 0;
+	overflow-y: auto;
+	padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-small);
+}
+
+.projects {
+	border-inline-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.sessions,
+.chat {
+	border-inline-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.sideHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-inline: var(--semantic-dimension-space-padding-small);
+}
+
+.scope {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.sessions h3 {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.sessions h3,
+.small {
+	margin: 0;
+	padding: var(--semantic-dimension-space-padding-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.small {
+	padding-inline: 0;
+	padding-block-end: 0;
+}
+
+.main {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+	min-block-size: 0;
+	overflow-y: auto;
+	padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
+}
+
+.head,
+.cardHead {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.head > :first-child,
+.cardHead > :first-child {
+	flex: 1;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.cardHead small,
+.rowName small,
+.chatHead small {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.tabs {
+	display: flex;
+	gap: var(--semantic-dimension-space-gap-medium);
+	overflow-x: auto;
+	flex: none;
+	margin-block: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	border-block-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.tabs button {
+	flex: none;
+	padding: var(--semantic-dimension-space-padding-small) 0;
+	border: 0;
+	border-block-end: var(--semantic-dimension-border-width-medium) solid transparent;
+	background: none;
+	color: var(--semantic-color-text-secondary);
+	font: inherit;
+	cursor: pointer;
+}
+
+.tabs button[aria-current] {
+	border-block-end-color: var(--semantic-color-text-primary);
+	color: var(--semantic-color-text-primary);
+}
+
+.board,
+.issue,
+.section,
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	min-inline-size: 0;
+}
+
+.issue {
+	align-items: stretch;
+}
+
+.issue > :first-child,
+.form > button {
+	align-self: flex-start;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.assistant {
+	display: flex;
+	flex-direction: column;
+}
+
+.cards,
+.rows {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.rows {
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.card > button {
+	align-self: flex-start;
+}
+
+.card[data-done] {
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.rowActions {
+	display: flex;
+	align-items: center;
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	box-sizing: border-box;
+	inline-size: 100%;
+	min-block-size: var(--semantic-dimension-size-x-large);
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.row:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.row[aria-current] {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.row:disabled {
+	color: var(--semantic-color-text-secondary);
+	cursor: default;
+}
+
+.rowName {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.row:focus-visible,
+.tabs button:focus-visible,
+.link:focus-visible,
+.select:focus-visible {
+	outline: var(--semantic-dimension-border-width-medium) solid var(--semantic-color-focus-ring);
+	outline-offset: -2px;
+}
+
+.issues li + li {
+	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.number,
+.time,
+.quiet,
+.meta,
+.notice,
+.closed summary {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.time {
+	flex: none;
+}
+
+.notice {
+	padding: var(--semantic-dimension-space-padding-x-large);
+}
+
+.sessions .quiet {
+	padding-inline: var(--semantic-dimension-space-padding-small);
+}
+
+.meta {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.count {
+	flex: none;
+	min-inline-size: 1.25rem;
+	padding-inline: var(--semantic-dimension-space-padding-x-small);
+	box-sizing: border-box;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-secondary-warning);
+	color: var(--semantic-color-text-on-secondary-fill-warning);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: center;
+}
+
+.needs {
+	color: var(--semantic-color-text-warning);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.projects > .needs {
+	padding-inline: var(--semantic-dimension-space-padding-small);
+}
+
+.progress {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.bar {
+	flex: none;
+	inline-size: 6rem;
+	block-size: 4px;
+	overflow: hidden;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-secondary-active);
+}
+
+.bar > span {
+	display: block;
+	block-size: 100%;
+	background: var(--semantic-color-background-fill-primary-information);
+}
+
+.bar > span[data-done] {
+	background: var(--semantic-color-background-fill-primary-positive);
+}
+
+.pulse {
+	display: inline-block;
+	inline-size: 6px;
+	block-size: 6px;
+	margin-inline-end: var(--semantic-dimension-space-gap-x-small);
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-primary-information);
+	vertical-align: middle;
+}
+
+.totals {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--semantic-dimension-space-gap-small);
+	margin: 0;
+}
+
+.totals > div {
+	flex: 1;
+	min-inline-size: 6rem;
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.totals dt,
+.totals small {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.totals dd {
+	margin: 0;
+	font-size: 1.5rem;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	line-height: 1.3;
+}
+
+.totals [data-warn] dd {
+	color: var(--semantic-color-text-warning);
+}
+
+.dot {
+	display: inline-block;
+	flex: none;
+	inline-size: 8px;
+	block-size: 8px;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-text-secondary);
+}
+
+.dot[data-look="doing"],
+.dot[data-look="task"] {
+	background: var(--semantic-color-background-fill-primary-information);
+}
+
+.dot[data-look="review"] {
+	background: var(--semantic-color-text-warning);
+}
+
+.dot[data-look="done"] {
+	background: var(--semantic-color-background-fill-primary-positive);
+}
+
+.dot[data-look="bug"] {
+	background: var(--semantic-color-background-fill-primary-negative);
+}
+
+/* Side by side as long as they fit; past that the board scrolls sideways, never the page. */
+.columns {
+	display: grid;
+	grid-auto-columns: minmax(13rem, 1fr);
+	grid-auto-flow: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	align-items: start;
+	overflow-x: auto;
+	scroll-snap-type: x proximity;
+}
+
+.column {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	box-sizing: border-box;
+	min-inline-size: 0;
+	min-block-size: 12rem;
+	padding: var(--semantic-dimension-space-padding-small);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-fill-secondary);
+	scroll-snap-align: start;
+}
+
+.column > ul {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.columnHead {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-block-size: var(--semantic-dimension-size-x-large);
+}
+
+.columnHead h2 {
+	margin: 0;
+	font: inherit;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.columnHead > button {
+	margin-inline-start: auto;
+}
+
+.issueCard {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding: var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-canvas);
+	animation: arrive 200ms ease-out;
+}
+
+.issueCard:hover {
+	border-color: var(--semantic-color-border-primary);
+}
+
+.issueCard[data-state="waiting"],
+.issueCard[data-state="review"] {
+	border-color: var(--semantic-color-border-warning);
+}
+
+.issueCard[data-state="failed"],
+.issueCard[data-state="lost"] {
+	border-color: var(--semantic-color-border-negative);
+}
+
+.issueCard small,
+.cardTop {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.cardTop,
+.cardState {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.kind {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.cardTitle {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+	text-align: start;
+	cursor: pointer;
+}
+
+/* The whole card opens its issue; its buttons lie above. */
+.cardTitle::after {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	content: "";
+}
+
+.cardTitle:focus-visible {
+	outline: none;
+}
+
+.issueCard:has(.cardTitle:focus-visible) {
+	outline: var(--semantic-dimension-border-width-medium) solid var(--semantic-color-focus-ring);
+	outline-offset: -2px;
+}
+
+.cardActs {
+	position: relative;
+	z-index: 1;
+	align-self: flex-start;
+}
+
+.excerpt {
+	display: -webkit-box;
+	margin: 0;
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+/* Says only that a session is at work: how far it is, nobody knows. */
+.working {
+	block-size: 3px;
+	overflow: hidden;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-secondary-active);
+}
+
+.working::after {
+	display: block;
+	inline-size: 35%;
+	block-size: 100%;
+	border-radius: inherit;
+	background: var(--semantic-color-background-fill-primary-information);
+	animation: working 1.6s ease-in-out infinite alternate;
+	content: "";
+}
+
+/* In a dialog, so outside `.app`. */
+.form > .notice {
+	padding: 0;
+}
+
+.asked {
+	max-block-size: 40vh;
+	margin: 0;
+	padding: 0;
+	overflow-y: auto;
+	list-style: none;
+}
+
+@keyframes arrive {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+}
+
+@keyframes working {
+	to {
+		transform: translateX(186%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.issueCard,
+	.working::after {
+		animation: none;
+	}
+}
+
+.text {
+	margin: 0;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+	user-select: text;
+}
+
+.link {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.link:hover {
+	text-decoration: underline;
+}
+
+.check,
+.add {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.check > span:nth-of-type(2),
+.add > :first-child {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.select {
+	min-block-size: var(--semantic-dimension-size-x-large);
+	padding-inline: var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-primary);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-canvas);
+	color: inherit;
+	font: inherit;
+}
+
+.chat {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+	min-block-size: 0;
+}
+
+.chatHead {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-small);
+	border-block-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.chatName {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.chatBody {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-block-size: 0;
+}
+
+/* A session open on a middling window takes the plan's place; closing it brings the plan back. */
+@media (max-width: 80rem) {
+	.app[data-session] {
+		grid-template-columns: 13rem minmax(0, 1fr) 16rem;
+	}
+
+	.app[data-session] > .main {
+		display: none;
+	}
+}
+
+@media (max-width: 60rem) {
+	.app,
+	.app[data-session] {
+		display: flex;
+		flex-direction: column;
+		overflow-y: auto;
+	}
+
+	.projects,
+	.sessions,
+	.main {
+		flex: none;
+		overflow: visible;
+	}
+
+	.chat {
+		flex: none;
+		block-size: 100%;
+		order: -1;
+	}
+}

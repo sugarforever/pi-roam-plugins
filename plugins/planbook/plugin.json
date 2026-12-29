@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "sugarforever.planbook",
+	"version": "0.1.0",
+	"title": "Planbook",
+	"description": "Run a project from its milestones, features and issues: each issue has the agent session that does it, and one page shows what is done, what runs and what waits for you."
+}

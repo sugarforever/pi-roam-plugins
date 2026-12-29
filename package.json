@@ -1,0 +1,14 @@
+{
+	"name": "pi-roam-plugins",
+	"private": true,
+	"description": "Pi Roam plugins: Planbook.",
+	"license": "MIT",
+	"chord": {
+		"plugins": [
+			"plugins/*"
+		]
+	},
+	"workspaces": [
+		"plugins/*"
+	]
+}

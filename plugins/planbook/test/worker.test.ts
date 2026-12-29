@@ -1,0 +1,86 @@
+// The agent tools through a real worker: an agent reads and builds the plan of its project, can't reach what stays
+// with people, and starts an issue in a session of its own.
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
+import {
+	TEST_MODEL_PROVIDER,
+	type TestHarness,
+	type TestServer,
+	testHarness,
+	testServer,
+} from "@earendil-works/pi-roam/v1/testing";
+import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
+
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const T = "tools.sugarforever__planbook__plan__";
+
+let t: TestServer;
+let h: TestHarness;
+beforeEach(async () => {
+	t = await testServer({ plugins: [ROOT, TEST_MODEL_PROVIDER] }, context);
+	h = await testHarness(t, { plugins: [ROOT] }, context);
+});
+afterEach(async () => {
+	try {
+		await h?.close(context);
+	} finally {
+		await t?.close(context);
+	}
+});
+
+/** What a script the agent runs answers, as text. */
+async function script(code: string): Promise<string> {
+	h.respond([
+		fauxAssistantMessage([fauxToolCall("codemode", { code })], { stopReason: "toolUse" }),
+		fauxAssistantMessage([fauxText("Done.")]),
+	]);
+	assert.equal((await h.ask("Go.", context)).status, "done");
+	return h.results().at(-1)?.text ?? "";
+}
+
+it("plans, starts an issue in another session, and can't hand in what isn't its own", async () => {
+	const planned = await script(
+		`const m = await ${T}save_milestone({ name: "Launch", stage: "now" });
+		const f = await ${T}save_feature({ name: "Checkout", milestone: m.id });
+		await ${T}save_requirement({ feature: f.id, text: "Pays by card" });
+		const i = await ${T}save_issue({ title: "Form", feature: f.id });
+		const s = await ${T}start({ issue: i.id });
+		const plan = await ${T}read({});
+		return { counts: [plan.milestones.length, plan.features.length, plan.requirements.length, plan.issues.length],
+			status: plan.issues[0].status, started: plan.issues[0].session === s.session, issue: i.id };`,
+	);
+	const made = JSON.parse(planned.slice(planned.indexOf("{"), planned.lastIndexOf("}") + 1));
+	assert.deepEqual([made.counts, made.status, made.started], [[1, 1, 1, 1], "doing", true]);
+	const refused = await script(
+		`try { await ${T}submit({ issue: "${made.issue}", report: "mine" }); return "handed in"; }
+		catch (error) { return String(error); }`,
+	);
+	assert.match(refused, /only the session working on an issue/);
+	// Closing, confirming and deleting are no tools at all.
+	const names = await script(`return Object.keys(tools).filter((name) => name.includes("planbook")).join(" ");`);
+	assert.match(names, /plan__submit/);
+	assert.doesNotMatch(names, /plan__(remove|delete|close|confirm|complete|set)/);
+});
+
+it("lets a session doing an issue hand it in, not change the plan above it", async () => {
+	const made = await script(
+		`const i = await ${T}save_issue({ title: "Mine" });
+		await ${T}start({ issue: i.id, session: "${h.workspace}" });
+		return i;`,
+	);
+	const issue = made.match(/[0-9a-f]{8}-[0-9a-f-]{27}/)?.[0];
+	assert.ok(issue !== undefined, made);
+	const said = await script(
+		`let refusal = "";
+		try { await ${T}save_milestone({ name: "Sneaky" }); } catch (error) { refusal = String(error); }
+		await ${T}save_issue({ title: "Found a bug", type: "bug" });
+		const { status } = await ${T}submit({ issue: "${issue}", report: "All done" });
+		const plan = await ${T}read({});
+		return { refusal, status, stored: plan.issues.find((each) => each.id === "${issue}").status, all: plan.issues.length };`,
+	);
+	assert.match(said, /can't change milestones/);
+	assert.match(said, /"stored":\s*"review"/);
+	assert.match(said, /"all":\s*2/);
+});
