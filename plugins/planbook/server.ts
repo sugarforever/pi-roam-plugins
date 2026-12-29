@@ -14,7 +14,7 @@ import {
 import type { InputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { callerKey, makeWorkspace, ServerRuntime, Things, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { briefOf } from "./brief.ts";
+import { briefOf, sentBackOf } from "./brief.ts";
 import { type Issue, PlanKind, ROWS_MAX } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { planbookPlugin } from "./plugin.ts";
@@ -238,7 +238,7 @@ export default defineFacet((host) => {
 							message: messages.message("noSession"),
 						});
 					await mayUse(issue.session as SessionId, ctx);
-					await tell(issue.session as SessionId, note, crypto.randomUUID(), ctx);
+					await tell(issue.session as SessionId, sentBackOf(issue, note), crypto.randomUUID(), ctx);
 					return store.setStatus({ id, status: "doing", report: issue.report }, ctx);
 				},
 				setStatus: async ({ issue: id, status }, ctx) => {

@@ -1,4 +1,4 @@
-// What a session is told when it gets an issue: agent-facing, so plain English.
+// What a session is told when it gets an issue or gets one back: agent-facing, so plain English.
 
 import { agentTool } from "@earendil-works/pi-roam/v1";
 import { type Feature, type Issue, PlanKind, type Requirement } from "./contract.ts";
@@ -17,4 +17,14 @@ export function briefOf(issue: Issue, feature: Feature | undefined, requirements
 			"If you need an answer or a decision first, ask here and stop. Write in the issue's language.",
 	);
 	return parts.join("\n\n");
+}
+
+/** What a session is told when a person sends `issue` back to it with `note`. */
+export function sentBackOf(issue: Issue, note: string): string {
+	return [
+		`Planbook issue #${issue.number} is sent back: ${issue.title}`,
+		note,
+		`When this is done and checked, hand the issue in again with ${agentTool(PlanKind.name, "submit")} ` +
+			`({ issue: "${issue.id}", report }).`,
+	].join("\n\n");
 }
