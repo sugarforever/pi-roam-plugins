@@ -9,17 +9,19 @@ import { fileURLToPath } from "node:url";
 import {
 	type Ctx,
 	BACKGROUND_CONTEXT as context,
-	type idOf,
+	idOf,
 	type PiRoamPrincipal,
 	type SessionId,
 	sessionOf,
+	ThingsList,
 	until,
 	Workspace,
 	type WorkspaceId,
+	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeWorkspace, OneThing, Things } from "@earendil-works/pi-roam/v1/server";
-import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { AgentConversation, AgentKind, SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	callAnswer,
 	ids,
@@ -31,6 +33,7 @@ import {
 	testServer,
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
+import type { ConversationView } from "@earendil-works/pi-roam/v1/web";
 import { PlanKind } from "../contract.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -78,6 +81,26 @@ async function asOwner<T>(fn: (plan: Awaited<ReturnType<typeof open>>, ctx: Ctx<
 }
 async function open(thing: string, ctx: Ctx<PiRoamPrincipal>) {
 	return ctx.get(PlanKind.contract, { workspace: pi, thing: thing as NonNullable<ReturnType<typeof idOf>> });
+}
+
+/** The text of the first message in `session`'s chat that holds `words`, once it is there. */
+async function messageWith(words: string, session: SessionId, ctx: Ctx<PiRoamPrincipal>): Promise<string> {
+	const things = await ctx.get(ThingsList, { workspace: session, kind: AgentKind.name, from: "" });
+	const [row] = (await until(things.list, (list) => list.rows.length > 0, within("the agent", ctx))).rows;
+	const agent = await ctx.get(AgentKind.contract, { workspace: session, thing: idOf(AgentKind, row!)! });
+	const conversation = (await until(agent.main, (key) => key !== null, within("its conversation", ctx)))!;
+	const feed = withTicks(await ctx.get(AgentConversation, { session, conversation }), "read")!;
+	const find = (view: unknown) =>
+		(view as ConversationView | null)?.entries
+			.flatMap(({ model }) => model ?? [])
+			.filter(({ role }) => role === "user")
+			.map(({ content }) =>
+				typeof content === "string"
+					? content
+					: content.map((part) => (part.type === "text" ? part.text : "")).join(""),
+			)
+			.find((text) => text.includes(words));
+	return find(await until(feed.view, (view) => find(view) !== undefined, within("the message", ctx)))!;
 }
 
 describe("a person's plan", () => {
@@ -147,6 +170,10 @@ describe("an issue and its sessions", () => {
 
 			// Sent back with a note, then given to a session that is there already: both stay in its history.
 			await plan.sendBack!({ issue: id, note: "Add a total too" }, ctx);
+			const message = await messageWith("Add a total too", session, ctx);
+			assert.match(message, /issue #1\b.*Form/);
+			assert.match(message, /plan__submit/);
+			assert.ok(message.includes(`issue: "${id}"`), message);
 			const other = await asServer(async (root) =>
 				makeWorkspace(
 					await root.get(Things, {}),
