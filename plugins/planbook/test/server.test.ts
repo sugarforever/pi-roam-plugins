@@ -11,14 +11,17 @@ import {
 	BACKGROUND_CONTEXT as context,
 	type idOf,
 	type PiRoamPrincipal,
+	type SessionId,
 	sessionOf,
 	until,
+	Workspace,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { makeWorkspace, OneThing, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
+	callAnswer,
 	ids,
 	owner as machineOwner,
 	type PagePerson,
@@ -228,6 +231,86 @@ describe("an issue and its sessions", () => {
 				plan.runs!.value!.map(({ session }) => session),
 				[other],
 			);
+		});
+	});
+
+	describe("closed or deleted in progress", () => {
+		const stateOf = (session: SessionId) =>
+			asServer(async (root) => (await (await root.get(SessionControl, { session })).answer({}, root)).state);
+
+		/** A model whose run goes on until it is stopped: its command outlasts every test. */
+		async function longRunning() {
+			const script = [callAnswer("bash", { command: "sleep 600" })];
+			const provider = await testModelProvider(t, { workspace: project, by: owner, script }, context);
+			return { provider, model: ids.model("faux-1"), thinking: "off" } as const;
+		}
+
+		it("stops its session's run, and keeps the session", async () => {
+			const model = await longRunning();
+			await asOwner(async (plan, ctx) => {
+				const closed = await plan.saveIssue!({ project, title: "Form" }, ctx);
+				const deleted = await plan.saveIssue!({ project, title: "Total" }, ctx);
+				const first = (await plan.startIssue!({ project, issue: closed.id, model }, ctx)).session;
+				const second = (await plan.startIssue!({ project, issue: deleted.id, model }, ctx)).session;
+				assert.deepEqual([await stateOf(first), await stateOf(second)], ["working", "working"]);
+
+				await plan.setStatus!({ issue: closed.id, status: "done" }, ctx);
+				assert.deepEqual([await stateOf(first), await stateOf(second)], ["idle", "working"]);
+				await plan.remove!({ sort: "issue", id: deleted.id }, ctx);
+				assert.equal(await stateOf(second), "idle");
+				await until(plan.issues!, (rows) => rows.length === 1, within("the issue deleted", ctx));
+				assert.equal(plan.issues!.value![0]?.status, "done");
+			});
+		});
+
+		it("leaves a session running that has another issue in progress", async () => {
+			const model = await longRunning();
+			await asOwner(async (plan, ctx) => {
+				const issues: string[] = [];
+				for (const title of ["Form", "Total", "Receipt"])
+					issues.push((await plan.saveIssue!({ project, title }, ctx)).id);
+				const [first, second, third] = issues as [string, string, string];
+				const { session } = await plan.startIssue!({ project, issue: first, model }, ctx);
+				await plan.startIssue!({ project, issue: second, session }, ctx);
+				await plan.startIssue!({ project, issue: third, session }, ctx);
+
+				await plan.setStatus!({ issue: first, status: "done" }, ctx);
+				assert.equal(await stateOf(session), "working");
+				await plan.remove!({ sort: "issue", id: second }, ctx);
+				assert.equal(await stateOf(session), "working");
+				// The last one in progress takes the run with it.
+				await plan.setStatus!({ issue: third, status: "done" }, ctx);
+				assert.equal(await stateOf(session), "idle");
+			});
+		});
+
+		it("doesn't stop a run for an issue already handed in", async () => {
+			const model = await longRunning();
+			await asOwner(async (plan, ctx) => {
+				const { id } = await plan.saveIssue!({ project, title: "Form" }, ctx);
+				const { session } = await plan.startIssue!({ project, issue: id, model }, ctx);
+				await plan.setStatus!({ issue: id, status: "review" }, ctx);
+				await plan.setStatus!({ issue: id, status: "done" }, ctx);
+				assert.equal(await stateOf(session), "working");
+			});
+		});
+
+		it("works when its session is archived or deleted", async () => {
+			const model = await longRunning();
+			await asOwner(async (plan, ctx) => {
+				const place = await ctx.get(Workspace, { workspace: project });
+				const closed = await plan.saveIssue!({ project, title: "Form" }, ctx);
+				const deleted = await plan.saveIssue!({ project, title: "Total" }, ctx);
+				const first = (await plan.startIssue!({ project, issue: closed.id, model }, ctx)).session;
+				const second = (await plan.startIssue!({ project, issue: deleted.id, model }, ctx)).session;
+				await place.archiveWorkspace!({ workspace: first, archived: true }, ctx);
+				await place.removeWorkspace!({ workspace: second }, ctx);
+
+				await plan.setStatus!({ issue: closed.id, status: "done" }, ctx);
+				await plan.remove!({ sort: "issue", id: deleted.id }, ctx);
+				await until(plan.issues!, (rows) => rows.length === 1, within("the issue deleted", ctx));
+				assert.equal(plan.issues!.value![0]?.status, "done");
+			});
 		});
 	});
 });

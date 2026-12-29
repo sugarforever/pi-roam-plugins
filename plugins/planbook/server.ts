@@ -5,6 +5,7 @@ import {
 	defineFacet,
 	forbidden,
 	invalid,
+	isChordError,
 	type PiRoamPrincipal,
 	type SessionId,
 	sessionOf,
@@ -81,6 +82,24 @@ export default defineFacet((host) => {
 						),
 					ctx,
 				);
+			}
+
+			async function stop(session: SessionId, ctx: Call): Promise<void> {
+				await mayUse(session, ctx);
+				await asServer(async (root) => (await root.get(SessionControl, { session })).stop({}, root), ctx);
+			}
+
+			/** Stops the run for `issue`, just closed or deleted, unless its session has another issue in progress. */
+			async function stopLeft(issue: Issue | null, ctx: Call): Promise<void> {
+				if (issue === null || issue.status !== "doing" || issue.session === "") return;
+				const session = issue.session as SessionId;
+				if ((await store.ofSession({ session }, ctx)).some(({ status }) => status === "doing")) return;
+				try {
+					await stop(session, ctx);
+				} catch (error) {
+					// Gone, archived or not the caller's to open: the issue is closed all the same.
+					if (!isChordError(error) || error.code !== "forbidden") throw error;
+				}
 			}
 
 			async function activityOf(sessions: readonly string[], ctx: Call) {
@@ -219,19 +238,24 @@ export default defineFacet((host) => {
 					await tell(issue.session as SessionId, note, crypto.randomUUID(), ctx);
 					return store.setStatus({ id, status: "doing", report: issue.report }, ctx);
 				},
-				setStatus: async ({ issue: id, status }, ctx) =>
-					store.setStatus({ id, status, report: (await issueOf(id, ctx)).report }, ctx),
+				setStatus: async ({ issue: id, status }, ctx) => {
+					const issue = await issueOf(id, ctx);
+					await store.setStatus({ id, status, report: issue.report }, ctx);
+					// Closed first: a hand-in while the run stops is refused.
+					if (status === "done") await stopLeft(issue, ctx);
+					return null;
+				},
 				confirm: ({ requirement: id, confirmed }, ctx) => store.confirm({ id, confirmed }, ctx),
 				completeMilestone: ({ milestone: id, done }, ctx) => store.completeMilestone({ id, done }, ctx),
-				remove: (args, ctx) => store.remove(args, ctx),
+				remove: async (args, ctx) => {
+					const issue = args.sort === "issue" ? await store.issue({ id: args.id }, ctx) : null;
+					await store.remove(args, ctx);
+					await stopLeft(issue, ctx);
+					return null;
+				},
 				stopSession: async ({ issue: id }, ctx) => {
 					const { session } = await issueOf(id, ctx);
-					if (session === "") return null;
-					await mayUse(session as SessionId, ctx);
-					await asServer(
-						async (root) => (await root.get(SessionControl, { session: session as SessionId })).stop({}, root),
-						ctx,
-					);
+					if (session !== "") await stop(session as SessionId, ctx);
 					return null;
 				},
 				setAssistant: async (args, ctx) => {

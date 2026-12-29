@@ -97,7 +97,7 @@ export const messages = planbookPlugin.messages({
 		deleteMilestone: "Its features and issues stay, without a milestone.",
 		deleteFeature: "Its requirements are deleted. Its issues stay, on their own.",
 		deleteRequirement: "It is removed from the feature.",
-		deleteIssue: "Its sessions stay in the project.",
+		deleteIssue: "A session working on it stops. Its sessions stay in the project.",
 		// Issues and sessions
 		start: "Start",
 		startAgain: "Start again",
