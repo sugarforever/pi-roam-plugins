@@ -79,6 +79,7 @@ export function FormSheet({
 	onClose,
 	children,
 	ready = true,
+	danger = false,
 }: {
 	readonly title: string;
 	readonly fields: readonly FieldOf[];
@@ -87,6 +88,7 @@ export function FormSheet({
 	readonly onClose: () => void;
 	readonly children?: ReactNode;
 	readonly ready?: boolean;
+	readonly danger?: boolean;
 }) {
 	const { t } = useMessages(messages);
 	const form = useId();
@@ -156,7 +158,14 @@ export function FormSheet({
 							<Button hierarchy="tertiary" onClick={onClose}>
 								{t("cancel")}
 							</Button>
-							<Button disabled={!filled} form={form} hierarchy="primary" pending={action.pending} type="submit">
+							<Button
+								disabled={!filled}
+								form={form}
+								hierarchy="primary"
+								pending={action.pending}
+								type="submit"
+								{...(danger ? { semantic: "negative" as const } : {})}
+							>
 								{act ?? t("save")}
 							</Button>
 						</Modal.Actions>
@@ -164,6 +173,29 @@ export function FormSheet({
 				</Modal.Viewport>
 			</Modal.Portal>
 		</Modal.Root>
+	);
+}
+
+/** A question before an act. Pi Roam's own `ConfirmSheet` puts Cancel in the reader's language; this one is English. */
+export function ConfirmSheet({
+	text,
+	children,
+	onConfirm,
+	...sheet
+}: {
+	readonly title: string;
+	readonly text: string;
+	readonly act: string;
+	readonly danger?: boolean;
+	readonly onConfirm: (ctx: Context) => Promise<unknown>;
+	readonly onClose: () => void;
+	readonly children?: ReactNode;
+}) {
+	return (
+		<FormSheet {...sheet} fields={[]} onSave={(_values, ctx) => onConfirm(ctx)}>
+			<p className={styles.notice}>{text}</p>
+			{children}
+		</FormSheet>
 	);
 }
 

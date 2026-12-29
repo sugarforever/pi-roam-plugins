@@ -2,15 +2,7 @@
 // the issues.
 
 import { Button, Checkbox, Heading, IconButton, Input } from "@earendil-works/elanor-react";
-import {
-	AddIcon,
-	ConfirmSheet,
-	DeleteIcon,
-	EditIcon,
-	ErrorLine,
-	useAction,
-	useMessages,
-} from "@earendil-works/pi-roam/v1/web";
+import { AddIcon, DeleteIcon, EditIcon, ErrorLine, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useState } from "react";
 import type { Go } from "./app.tsx";
 import {
@@ -25,7 +17,7 @@ import {
 } from "./contract.ts";
 import { Kanban } from "./kanban.tsx";
 import { messages } from "./messages.ts";
-import { FormSheet, ProgressLine, StateChip } from "./parts.tsx";
+import { ConfirmSheet, FormSheet, ProgressLine, StateChip } from "./parts.tsx";
 import styles from "./planbook.module.css";
 import { milestoneOf, needsMe, progressOf, roadmap } from "./progress.ts";
 import type { Tab } from "./route.ts";
@@ -512,6 +504,7 @@ export function Dialog({
 		return (
 			<ConfirmSheet
 				act={t("delete")}
+				danger
 				onClose={onClose}
 				onConfirm={(ctx) => edit.remove({ sort: asked.sort, id: asked.id }, ctx)}
 				text={t(DELETE_TEXT[asked.sort])}

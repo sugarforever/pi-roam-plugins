@@ -7,4 +7,3 @@
 - Issues done by agent sessions: start in a new or existing session, hand in, send back, close, and past sessions kept.
 - A session list grouped by what waits for you, what runs and what is finished.
 - A project assistant and agent tools to plan by talking.
-- English and Simplified Chinese.

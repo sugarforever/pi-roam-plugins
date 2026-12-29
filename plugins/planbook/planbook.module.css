@@ -549,6 +549,10 @@
 }
 
 /* In a dialog, so outside `.app`. */
+.form > .notice {
+	padding: 0;
+}
+
 .asked {
 	max-block-size: 40vh;
 	margin: 0;

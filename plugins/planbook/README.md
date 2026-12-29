@@ -1,65 +1,65 @@
 # Planbook
 
-在 Pi Roam 里按里程碑、功能和 Issue 管理项目。每个 Issue 由一个 Agent 会话来做，一个页面就能看到哪些做完了、哪些在跑、哪些在等你。
+Run a project in Pi Roam from its milestones, features and issues. Each issue is done by an agent session, and one page shows what is finished, what is running and what waits for you.
 
-状态：0.1.0，第一个可以本地试用的版本，还没有发布到 npm 或插件目录。
+Status: 0.1.0, the first version for local trial. It isn't published to npm or the plugin directory yet.
 
-## 页面
+## The page
 
-- **左侧**：项目列表，带“等你处理”的数量。
-- **中间**：当前项目的计划，分看板、概览、里程碑、功能、Issue 五页，打开时先看到看板。
-- **右侧**：会话栏，按“等我处理、运行中、已完成”分组，可以切换成看全部项目。点一个会话就在旁边打开正常聊天，收起后它继续运行。
+- **Left**: your projects, each with the number of issues that need you.
+- **Middle**: the current project's plan in five tabs: Board, Overview, Milestones, Features and Issues. It opens on the board.
+- **Right**: the sessions, grouped into Waiting for you, Running and Finished, for this project or for all of them. Select one to open its normal chat beside the plan. It keeps running when you close the chat.
 
-## 能做什么
+## What it does
 
-- **看板**：Issue 按待办、进行中、待验收、已关闭分成四列，会话交付后卡片自动换列。等你处理的卡片排在最前。卡片上可以直接开始、打开会话或关闭；待验收有多个时，可以列出清单确认后一次关闭。
-- 看板和概览顶部有三个数字：等我处理、运行中、已关闭。
-- 里程碑分现在、接下来、以后，下面放功能，功能下面放需求和 Issue。bug 可以不属于任何功能。
-- 进度从 Issue 和需求自动汇总。所有 Issue 都关闭、所有需求都确认，功能才算完成。
-- 开始一个 Issue：交给新会话（可以选模型），或者交给项目里已有的会话。
-- 会话做完后交付，Issue 变成“待验收”，并显示会话写的说明。你可以关闭它，或者写明问题退回修改。
-- 每个 Issue 保留当前和以往的会话。
-- **用对话规划**：打开项目助手，用说的来创建和修改里程碑、功能、需求、Issue，也可以让它开始某个 Issue。
-- 关闭 Issue、确认需求、完成里程碑和删除只能由人来做，没有给 Agent 这些工具。
-- 界面有英文和简体中文，跟随 Pi Roam 的语言设置。
+- **Board**: issues in four columns: To do, In progress, To check and Closed. A card moves by itself when its session hands the issue in, and the cards that need you come first. You can start an issue, open its session or close it from the card. When several issues are in To check, you can close them all at once after confirming the list.
+- The board and the overview start with three numbers: waiting for you, running and closed.
+- Milestones are Now, Next or Later. They hold features, and features hold requirements and issues. A bug can stand on its own.
+- Progress adds up from issues and requirements. A feature is done when all its issues are closed and all its requirements are confirmed.
+- Start an issue in a new session, with a model you choose, or give it to a session the project already has.
+- When a session finishes, it hands the issue in with a report and the issue moves to To check. Close it, or say what is wrong and send it back.
+- Each issue keeps its current and past sessions.
+- **Plan by chat**: open the project assistant and talk to it to create and change milestones, features, requirements and issues, or to start an issue.
+- Only a person can close an issue, confirm a requirement, complete a milestone or delete something. Agents have no tools for these.
 
-## 和 To do 插件的区别
+## How it differs from To do
 
-[pi-roam-todo](https://github.com/damtzi/pi-roam-todo) 是编码页侧栏里的一份待办清单，每条待办也能开始一个会话，并链接到最近的那个会话。Planbook 在这之外多了：
+[pi-roam-todo](https://github.com/damtzi/pi-roam-todo) is a to-do list in the coding page's sidebar. Each item can also start a session and links to its latest one. Planbook adds:
 
-- 按项目分开，有里程碑、功能、需求这几层，进度自动汇总。
-- 每个 Issue 有状态，有交付、验收、退回的流程，并保留全部会话记录。
-- Agent 能读写计划，可以用对话来规划。
-- 右侧的会话栏。
+- Separate projects with milestones, features and requirements, and progress that adds up from them.
+- A status for each issue, with handing in, checking and sending back, and a record of all its sessions.
+- Agent tools that read and change the plan, so you can plan by talking.
+- The session list on the right.
 
-只需要一份清单的话，用 To do 更轻。
+If one list is all you need, To do is lighter.
 
-## 安装
+## Install
 
-需要 Pi Roam 1.10.0 或更新的 1.x 版本。
+Planbook needs Pi Roam 1.10.0 or a later 1.x version.
 
-在 Pi Roam 的插件页选“添加插件”，填这个文件夹的完整路径；或者用命令行：
+On Pi Roam's Plugins page, add a plugin and enter the full path of this folder, or use the command line:
 
 ```sh
 pi-roam plugin install /path/to/pi-roam-plugins/plugins/planbook
 ```
 
-装好后，从编码页左侧的 **Planbook** 进入。改了代码以后，在插件页点“应用”。
+Then open **Planbook** from the left side of the coding page. After you change the code, apply the change on the Plugins page.
 
-## 限制
+## Limits
 
-- 整个 Pi 共用一份计划。在全局有编辑者权限的人能看到所有项目的计划；没有这个权限的人看不到。
-- 里程碑、功能、需求、Issue 每一类最多 2000 条，所有项目合计。
-- “等你回复”是推断出来的：Issue 还在进行，而它的会话停下来了。会话卡在运行中的授权确认时，仍然显示为“运行中”。
-- Agent 修改计划或开始 Issue 时不会再弹出确认。项目里的会话都有这些工具，工具说明要求只在你提出时才开始 Issue。
-- 几个 Issue 的会话共用项目文件夹，不会自动创建 worktree，同时开工可能改到同一个文件。
-- 删除编号最大的 Issue 后，这个编号会被下一个新 Issue 再次使用。
-- 看板的卡片不能拖动，换列只跟随 Issue 的状态。运行中的横条只表示会话在工作，不代表完成比例。
-- 不会自动派发 Issue，不会合并代码，不和 GitHub 同步，也没有甘特图、工时和迭代周期。
+- Planbook is in English only. The parts Pi Roam draws, such as the session chat, follow Pi Roam's language setting.
+- The whole Pi shares one plan. People who can edit everything on the Pi see every project's plan; others see none of it.
+- There can be at most 2000 each of milestones, features, requirements and issues, across all projects.
+- “Waiting for you” is inferred: the issue is in progress and its session has stopped. A session held up by a permission request during a run still shows as running.
+- Agents change the plan and start issues without a confirmation. Every session in a project has these tools; their instructions say to start an issue only when you ask.
+- Sessions share the project folder. No worktrees are created, so issues worked on at the same time can change the same file.
+- If you delete the issue with the highest number, the next new issue gets that number again.
+- Cards can't be dragged; a card's column follows its issue's status. The moving bar on a card only means that its session is working, not how far it is.
+- Planbook doesn't assign issues by itself, merge code or sync with GitHub, and it has no Gantt chart, time tracking or iterations.
 
-## 开发
+## Development
 
-在仓库根目录安装依赖，其余命令在本文件夹运行：
+Install the dependencies in the repository's root, and run the other commands in this folder:
 
 ```sh
 npm install --ignore-scripts

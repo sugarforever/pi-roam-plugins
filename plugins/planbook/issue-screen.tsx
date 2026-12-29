@@ -5,8 +5,9 @@ import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { ArrowBackIcon, ErrorLine, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { firstOffered, ModelPicker, useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
-import { TimeAgo, useNearestDefaults } from "@earendil-works/pi-roam/v1/web/sessions";
+import { useNearestDefaults } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useState } from "react";
+import { Ago } from "./ago.tsx";
 import type { Go } from "./app.tsx";
 import { Dialog, RowActions } from "./board.tsx";
 import type { Issue, Run } from "./contract.ts";
@@ -149,7 +150,7 @@ export function IssueScreen({
 											{session?.name ?? t("sessionGone")}
 											<small>{run.session === issue.session ? t("current") : t("earlier")}</small>
 										</span>
-										<TimeAgo at={run.at} className={styles.time} />
+										<Ago at={run.at} />
 									</button>
 								</li>
 							);

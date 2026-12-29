@@ -2,14 +2,14 @@
 // first in its column, and each card offers the one act that moves it on.
 
 import { Button } from "@earendil-works/elanor-react";
-import { AddIcon, ConfirmSheet, ErrorLine, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
-import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
+import { AddIcon, ErrorLine, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
+import { Ago } from "./ago.tsx";
 import type { Go } from "./app.tsx";
 import type { Issue, IssueStatus, Run } from "./contract.ts";
 import { StartSheet } from "./issue-screen.tsx";
 import { messages } from "./messages.ts";
-import { StateChip } from "./parts.tsx";
+import { ConfirmSheet, StateChip } from "./parts.tsx";
 import styles from "./planbook.module.css";
 import { columnsOf } from "./progress.ts";
 import type { Edit, Places, ProjectPlan } from "./use-plan.ts";
@@ -110,7 +110,6 @@ export function Kanban({
 			{closing === undefined || edit === undefined ? null : (
 				<ConfirmSheet
 					act={t("closeAll", toClose.length)}
-					danger={false}
 					onClose={() => setClosing(undefined)}
 					onConfirm={async (ctx) => {
 						for (const { id } of toClose) await edit.setStatus({ issue: id, status: "done" }, ctx);
@@ -169,7 +168,7 @@ function Card({
 			{state === "todo" || state === "done" || state === "review" ? null : (
 				<div className={styles.cardState}>
 					<StateChip state={state} />
-					{live && startedAt !== undefined ? <TimeAgo at={startedAt} className={styles.time} /> : null}
+					{live && startedAt !== undefined ? <Ago at={startedAt} /> : null}
 				</div>
 			)}
 			{state === "running" ? <div aria-hidden="true" className={styles.working} /> : null}

@@ -3,8 +3,8 @@
 import { Checkbox, Heading } from "@earendil-works/elanor-react";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { useMessages } from "@earendil-works/pi-roam/v1/web";
-import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useId, useMemo, useState } from "react";
+import { Ago } from "./ago.tsx";
 import type { Go } from "./app.tsx";
 import type { Issue } from "./contract.ts";
 import { messages } from "./messages.ts";
@@ -107,9 +107,7 @@ export function Sessions({
 												{all ? names.get(session.project) : null}
 											</small>
 										</span>
-										{session.activity === undefined ? null : (
-											<TimeAgo at={session.activity.touchedAt} className={styles.time} />
-										)}
+										{session.activity === undefined ? null : <Ago at={session.activity.touchedAt} />}
 									</button>
 								</li>
 							))}

@@ -7,6 +7,7 @@ import { BACKGROUND_CONTEXT as context, type EpochMs } from "@earendil-works/pi-
 import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { type PageStandIns, pageStandIns } from "@earendil-works/pi-roam/v1/testing/page";
 import { waitFor } from "@testing-library/dom";
+import { agoText } from "../ago.tsx";
 import { Board } from "../board.tsx";
 import type { Feature, Issue, Requirement } from "../contract.ts";
 import { stateOf } from "../progress.ts";
@@ -139,4 +140,10 @@ it("shows the board without acts to who can't edit", async () => {
 	page.render(<Board {...rest} edit={undefined} go={() => {}} plan={plan} tab="board" />);
 	await page.screen.findByText("Issue 1");
 	assert.equal(page.screen.queryByRole("button", { name: /^(Start|Close|Add)/ }), null);
+});
+
+it("says how long ago in English, whatever the reader's language", () => {
+	const minute = 60_000;
+	const spans = [0, 5 * minute, 59 * minute, 60 * minute, 23 * 60 * minute, 49 * 60 * minute];
+	assert.deepEqual(spans.map(agoText), ["now", "5m", "59m", "1h", "23h", "2d"]);
 });
