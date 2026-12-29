@@ -37,9 +37,11 @@ export default defineFacet((host) => {
 			const asServer = <T>(fn: (root: Call) => Promise<T>, ctx: Call): Promise<T> =>
 				runtime.value.host.root(fn, ctx);
 
-			async function issueOf(id: string, ctx: Call): Promise<Issue> {
+			/** The issue, refused when it is gone or, given a `project`, in another one. */
+			async function issueOf(id: string, ctx: Call, project?: WorkspaceId): Promise<Issue> {
 				const issue = await store.issue({ id }, ctx);
-				if (issue === null) throw invalid("args", "planbook: no such issue", { message: messages.message("gone") });
+				if (issue === null || (project !== undefined && issue.project !== project))
+					throw invalid("args", "planbook: no such issue", { message: messages.message("gone") });
 				return issue;
 			}
 
@@ -123,8 +125,16 @@ export default defineFacet((host) => {
 					const activity = await activityOf(sessions, ctx);
 					return {
 						...plan,
-						issues: plan.issues.map((issue) => ({ ...issue, activity: activity.get(issue.session) ?? "none" })),
+						issues: plan.issues.map(({ body: _body, report: _report, ...issue }) => ({
+							...issue,
+							activity: activity.get(issue.session) ?? "none",
+						})),
 					};
+				},
+				readIssue: async ({ project, issue: id }, ctx) => {
+					const issue = await issueOf(id, ctx, project);
+					const activity = await activityOf(issue.session === "" ? [] : [issue.session], ctx);
+					return { ...issue, activity: activity.get(issue.session) ?? "none" };
 				},
 				saveMilestone: async (args, ctx) => {
 					await notWorking(ctx);

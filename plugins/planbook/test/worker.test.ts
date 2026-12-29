@@ -3,15 +3,19 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as context, until } from "@earendil-works/pi-roam/v1";
+import { OneThing, Things } from "@earendil-works/pi-roam/v1/server";
 import {
+	ids,
 	TEST_MODEL_PROVIDER,
 	type TestHarness,
 	type TestServer,
 	testHarness,
 	testServer,
+	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
+import { PlanKind } from "../contract.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const T = "tools.sugarforever__planbook__plan__";
@@ -90,4 +94,36 @@ it("lets a session doing an issue hand it in, not change the plan above it or an
 	assert.match(said, /"stored":\s*"review"/);
 	assert.match(said, /can't change another/);
 	assert.match(said, /"titles":\s*"Theirs; Mine, clearer; Found a bug"/);
+});
+
+it("reads the plan without the issues' long texts, and one issue of its project in full", async () => {
+	const other = await t.host.root(async (ctx) => {
+		const one = await ctx.get(OneThing, { kind: PlanKind.name });
+		const thing = await until(one.thing, (id) => id !== "", within("the plan", ctx));
+		const workspace = await (await ctx.get(Things, {})).pi({}, ctx);
+		const plan = await ctx.get(PlanKind.contract, { workspace, thing: thing as never });
+		return plan.saveIssue!({ project: ids.workspace("other"), title: "Theirs", body: "Secret" }, ctx);
+	}, context);
+	const said = await script(
+		`const { id } = await ${T}save_issue({ title: "Form", body: "Add the pay form" });
+		await ${T}start({ issue: id, session: "${h.workspace}" });
+		await ${T}submit({ issue: id, report: "Added it" });
+		const [{ activity, ...listed }] = (await ${T}read({})).issues;
+		const { activity: now, body, report, ...rest } = await ${T}read_issue({ issue: id });
+		const refusals = [];
+		for (const issue of ["missing", "${other.id}"])
+			try { refusals.push(await ${T}read_issue({ issue })); } catch (error) { refusals.push(String(error)); }
+		return { listed, rest, body, report, activities: [activity, now], refusals };`,
+	);
+	assert.ok(said.includes("{"), said);
+	const { listed, rest, body, report, activities, refusals } = JSON.parse(
+		said.slice(said.indexOf("{"), said.lastIndexOf("}") + 1),
+	);
+	assert.deepEqual([listed.title, listed.status], ["Form", "review"]);
+	// The same but for the long texts.
+	assert.deepEqual(listed, rest);
+	assert.deepEqual([body, report], ["Add the pay form", "Added it"]);
+	assert.equal(activities[0], activities[1]);
+	assert.equal(refusals.length, 2);
+	for (const refusal of refusals) assert.match(refusal, /no such issue/);
 });

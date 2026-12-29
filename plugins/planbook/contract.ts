@@ -105,13 +105,19 @@ export type Run = Static<typeof Run>;
 export const Assistant = obj({ project: WorkspaceId, session: SessionId });
 export type Assistant = Static<typeof Assistant>;
 
+/** An issue in full, as an agent reads it, with what its session does now (`none`: no session, or it is idle). */
+const FullIssueFields = { ...IssueFields, activity: oneOf("none", "working", "needs-you", "failed") } as const;
+export const FullIssue = obj(FullIssueFields);
+
+const { body: _body, report: _report, ...ListedIssueFields } = FullIssueFields;
+
 /** One project's plan, as an agent reads it. */
 export const Snapshot = obj({
 	milestones: arr(Milestone),
 	features: arr(Feature),
 	requirements: arr(Requirement),
-	/** Each with what its session does now (`none`: no session, or it is idle). */
-	issues: arr(obj({ ...IssueFields, activity: oneOf("none", "working", "needs-you", "failed") })),
+	/** Without their long texts: `FullIssue` has them. */
+	issues: arr(obj(ListedIssueFields)),
 });
 export type Snapshot = Static<typeof Snapshot>;
 
@@ -170,6 +176,7 @@ export const PlanKind = planbookPlugin.thing("plan", {
 	},
 	methods: {
 		snapshot: method(obj({ project: WorkspaceId }), Snapshot),
+		readIssue: method(obj({ project: WorkspaceId, issue: Id }), FullIssue),
 		saveMilestone: method(SaveMilestone, Saved),
 		saveFeature: method(SaveFeature, Saved),
 		saveRequirement: method(SaveRequirement, Saved),
@@ -219,6 +226,7 @@ export const PlanKind = planbookPlugin.thing("plan", {
 			for: "agents",
 			gives: [
 				"snapshot",
+				"readIssue",
 				"saveMilestone",
 				"saveFeature",
 				"saveRequirement",
