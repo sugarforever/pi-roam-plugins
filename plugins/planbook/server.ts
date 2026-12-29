@@ -123,22 +123,27 @@ export default defineFacet((host) => {
 
 				startIssue: async ({ project, issue: id, session: chosen, model }, ctx) => {
 					await notWorking(ctx);
-					const issue = await issueOf(id, ctx);
-					if (issue.project !== project || issue.status === "done")
-						throw invalid("args", "planbook: the issue is closed or not in this project", {
-							message: messages.message("closed"),
-						});
-					const busy = (await activityOf(issue.session === "" ? [] : [issue.session], ctx)).get(issue.session);
-					if (starting.has(id) || busy === "working")
+					if (starting.has(id))
 						throw invalid("args", "planbook: a session is working on this issue already", {
 							message: messages.message("alreadyRunning"),
 						});
-					const caller = ctx.principal;
-					// An agent's project is its own session's (`worker.ts`); a person names any.
-					if (caller?.kind === "person") await mayUse(project, ctx);
-					if (chosen !== undefined) await mayUse(chosen, ctx);
+					// Taken before the issue is read, so a start never goes by what it was before another one.
 					starting.add(id);
 					try {
+						const issue = await issueOf(id, ctx);
+						if (issue.project !== project || issue.status === "done")
+							throw invalid("args", "planbook: the issue is closed or not in this project", {
+								message: messages.message("closed"),
+							});
+						const busy = (await activityOf(issue.session === "" ? [] : [issue.session], ctx)).get(issue.session);
+						if (busy === "working")
+							throw invalid("args", "planbook: a session is working on this issue already", {
+								message: messages.message("alreadyRunning"),
+							});
+						const caller = ctx.principal;
+						// An agent's project is its own session's (`worker.ts`); a person names any.
+						if (caller?.kind === "person") await mayUse(project, ctx);
+						if (chosen !== undefined) await mayUse(chosen, ctx);
 						const plan = await store.read({ project }, ctx);
 						const session =
 							chosen ??

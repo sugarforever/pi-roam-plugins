@@ -168,4 +168,31 @@ describe("an issue and its sessions", () => {
 			await assert.rejects(plan.startIssue!({ project, issue: id }, ctx), { code: "invalid" });
 		});
 	});
+
+	it("starts one session for simultaneous starts, and can start after a refused one", async () => {
+		const provider = await testModelProvider(
+			t,
+			{ workspace: project, by: owner, script: ["Working on it."] },
+			context,
+		);
+		const model = { provider, model: ids.model("faux-1"), thinking: "off" } as const;
+		await asOwner(async (plan, ctx) => {
+			const { id } = await plan.saveIssue!({ project, title: "Form" }, ctx);
+			// Refused for its state, then for a session that isn't there: neither keeps the issue from starting.
+			await plan.setStatus!({ issue: id, status: "done" }, ctx);
+			await assert.rejects(plan.startIssue!({ project, issue: id, model }, ctx), { code: "invalid" });
+			await plan.setStatus!({ issue: id, status: "todo" }, ctx);
+			const missing = sessionOf(ids.workspace("missing"));
+			await assert.rejects(plan.startIssue!({ project, issue: id, session: missing }, ctx), { code: "forbidden" });
+
+			const starts = await Promise.allSettled(
+				[1, 2, 3].map(() => plan.startIssue!({ project, issue: id, model }, ctx)),
+			);
+			assert.equal(starts.filter(({ status }) => status === "fulfilled").length, 1);
+			for (const start of starts)
+				if (start.status === "rejected") assert.match(String(start.reason), /working on this issue already/);
+			await until(plan.runs!, (rows) => rows.length > 0, within("the session", ctx));
+			assert.equal(plan.runs!.value!.length, 1);
+		});
+	});
 });
