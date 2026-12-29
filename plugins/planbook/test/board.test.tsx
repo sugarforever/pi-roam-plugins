@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, it } from "node:test";
-import { BACKGROUND_CONTEXT as context, type EpochMs } from "@earendil-works/pi-roam/v1";
+import { BACKGROUND_CONTEXT as context, type EpochMs, sessionOf } from "@earendil-works/pi-roam/v1";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { type PageStandIns, pageStandIns } from "@earendil-works/pi-roam/v1/testing/page";
 import { waitFor } from "@testing-library/dom";
@@ -45,6 +45,7 @@ const plan: ProjectPlan = {
 		issue(2, { status: "doing", session: "busy" }),
 		issue(3, { status: "done" }),
 	],
+	assistant: undefined,
 	state: (each) => stateOf(each, (session) => activity[session as keyof typeof activity]),
 };
 
@@ -113,6 +114,28 @@ it("puts each issue in its status's column, and opens the session of one that wa
 	assert.match(page.screen.getByRole("region", { name: "Closed" }).textContent ?? "", /Issue 3/);
 	await page.user.click(page.screen.getAllByRole("button", { name: "Open session" })[0] as HTMLElement);
 	assert.deepEqual(went, [{ session: "idle" }]);
+});
+
+it("offers the project's sessions for an issue, without its assistant", async () => {
+	const session = (workspace: string, name: string) => [workspace, { workspace, name, project }] as const;
+	const sessions = new Map([session("a", "Planbook assistant"), session("b", "Old")]);
+	page.render(
+		<Board
+			edit={edit}
+			go={() => {}}
+			places={{ projects: [], sessions } as unknown as Places}
+			plan={{ ...plan, issues: [issue(7, {})], assistant: sessionOf(ids.workspace("a")) }}
+			runs={[]}
+			tab="board"
+		/>,
+	);
+	await page.user.click(await page.screen.findByRole("button", { name: "Start" }));
+	await page.user.selectOptions(await page.screen.findByRole("combobox", { name: "Assign" }), "existing");
+	const picker = page.screen.getByRole("combobox", { name: "Pick a session" });
+	assert.deepEqual(
+		[...picker.querySelectorAll("option")].map((each) => each.textContent),
+		["Pick a session", "Old"],
+	);
 });
 
 it("closes everything handed in only after asking", async () => {

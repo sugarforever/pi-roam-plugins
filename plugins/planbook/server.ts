@@ -154,7 +154,17 @@ export default defineFacet((host) => {
 						const caller = ctx.principal;
 						// An agent's project is its own session's (`worker.ts`); a person names any.
 						if (caller?.kind === "person") await mayUse(project, ctx);
-						if (chosen !== undefined) await mayUse(chosen, ctx);
+						if (chosen !== undefined) {
+							await mayUse(chosen, ctx);
+							// With an issue it could no longer change the plan (`notWorking`).
+							if (chosen === (await store.assistantOf({ project }, ctx)))
+								throw invalid(
+									"args",
+									"planbook: this session is the project's assistant, which plans and takes no issues; " +
+										"name another session, or leave `session` out for a new one",
+									{ message: messages.message("assistantPlans") },
+								);
+						}
 						const plan = await store.read({ project }, ctx);
 						const session =
 							chosen ??

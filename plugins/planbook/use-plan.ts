@@ -6,6 +6,7 @@ import {
 	PI_WORKSPACE,
 	type RolePlaceRow,
 	RolePlaces,
+	type SessionId,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
@@ -78,6 +79,7 @@ export type ProjectPlan = {
 	readonly features: readonly Feature[];
 	readonly requirements: readonly Requirement[];
 	readonly issues: readonly Issue[];
+	readonly assistant: SessionId | undefined;
 	readonly state: (issue: Issue) => IssueState;
 };
 
@@ -90,6 +92,7 @@ export function planOf(plan: Plan, places: Places, project: WorkspaceId): Projec
 		features: here(plan.features),
 		requirements: here(plan.requirements),
 		issues: here(plan.issues),
+		assistant: here(plan.assistants)[0]?.session,
 		state: (issue) => stateOf(issue, (session) => places.sessions.get(session)?.now),
 	};
 }

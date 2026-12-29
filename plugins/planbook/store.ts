@@ -128,6 +128,7 @@ export const PlanStore = planbookPlugin.local("store", {
 		issue: method(IdArg, union([Issue, nul()])),
 		/** The issues a session works on now. */
 		ofSession: method(obj({ session: SessionId }), arr(Issue)),
+		assistantOf: method(obj({ project: WorkspaceId }), union([SessionId, nul()])),
 		saveMilestone: method(SaveMilestone, Saved),
 		saveFeature: method(SaveFeature, Saved),
 		saveRequirement: method(SaveRequirement, Saved),
@@ -250,6 +251,8 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					ctx,
 				),
 			issue: ({ id }, ctx) => self.tx(async (tx) => (await tx.get(issues, { id })) ?? null, ctx),
+			assistantOf: ({ project }, ctx) =>
+				self.tx(async (tx) => (await tx.get(assistants, { project }))?.session ?? null, ctx),
 			ofSession: ({ session }, ctx) =>
 				self.tx(
 					(tx) =>
