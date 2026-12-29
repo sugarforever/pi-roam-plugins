@@ -64,23 +64,30 @@ it("plans, starts an issue in another session, and can't hand in what isn't its 
 	assert.doesNotMatch(names, /plan__(remove|delete|close|confirm|complete|set)/);
 });
 
-it("lets a session doing an issue hand it in, not change the plan above it", async () => {
+it("lets a session doing an issue hand it in, not change the plan above it or another issue", async () => {
 	const made = await script(
-		`const i = await ${T}save_issue({ title: "Mine" });
+		`const o = await ${T}save_issue({ title: "Other" });
+		await ${T}save_issue({ id: o.id, title: "Theirs" });
+		const i = await ${T}save_issue({ title: "Mine" });
 		await ${T}start({ issue: i.id, session: "${h.workspace}" });
-		return i;`,
+		return [i.id, o.id];`,
 	);
-	const issue = made.match(/[0-9a-f]{8}-[0-9a-f-]{27}/)?.[0];
-	assert.ok(issue !== undefined, made);
+	const [issue, other] = made.match(/[0-9a-f]{8}-[0-9a-f-]{27}/g) ?? [];
+	assert.ok(issue !== undefined && other !== undefined, made);
 	const said = await script(
 		`let refusal = "";
 		try { await ${T}save_milestone({ name: "Sneaky" }); } catch (error) { refusal = String(error); }
+		let otherRefusal = "";
+		try { await ${T}save_issue({ id: "${other}", title: "Sneaky" }); } catch (error) { otherRefusal = String(error); }
+		await ${T}save_issue({ id: "${issue}", title: "Mine, clearer" });
 		await ${T}save_issue({ title: "Found a bug", type: "bug" });
 		const { status } = await ${T}submit({ issue: "${issue}", report: "All done" });
 		const plan = await ${T}read({});
-		return { refusal, status, stored: plan.issues.find((each) => each.id === "${issue}").status, all: plan.issues.length };`,
+		return { refusal, otherRefusal, status, stored: plan.issues.find((each) => each.id === "${issue}").status,
+			titles: plan.issues.map((each) => each.title).join("; ") };`,
 	);
 	assert.match(said, /can't change milestones/);
 	assert.match(said, /"stored":\s*"review"/);
-	assert.match(said, /"all":\s*2/);
+	assert.match(said, /can't change another/);
+	assert.match(said, /"titles":\s*"Theirs; Mine, clearer; Found a bug"/);
 });
