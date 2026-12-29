@@ -119,7 +119,18 @@ export default defineFacet((host) => {
 					await notWorking(ctx);
 					return store.saveRequirement(args, ctx);
 				},
-				saveIssue: (args, ctx) => store.saveIssue(args, ctx),
+				saveIssue: async (args, ctx) => {
+					if (args.id !== undefined && ctx.principal?.kind === "worker") {
+						const mine = await store.ofSession({ session: ctx.principal.session }, ctx);
+						if (mine.some(({ status }) => status !== "done") && !mine.some(({ id }) => id === args.id))
+							throw forbidden(
+								"planbook: this session works on an issue, so it can't change another one; add a new issue instead, " +
+									"or ask the person",
+								{ message: messages.message("otherIssue") },
+							);
+					}
+					return store.saveIssue(args, ctx);
+				},
 
 				startIssue: async ({ project, issue: id, session: chosen, model }, ctx) => {
 					await notWorking(ctx);

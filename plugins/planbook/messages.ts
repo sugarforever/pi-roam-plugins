@@ -14,6 +14,7 @@ export const messages = planbookPlugin.messages({
 		needsName: "It needs a name.",
 		full: "Planbook is full. Delete something first.",
 		workingSession: "A session working on an issue can't change the plan above it.",
+		otherIssue: "A session working on an issue can't change another one.",
 		noSession: "You can't open that session.",
 		closed: "The issue is closed.",
 		alreadyRunning: "A session is already working on this issue.",
