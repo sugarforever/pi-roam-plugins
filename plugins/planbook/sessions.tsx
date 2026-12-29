@@ -1,6 +1,6 @@
 // The sessions at the end of the page: those waiting for the person, running and finished, of this project or of all.
 
-import { Checkbox, Heading } from "@earendil-works/elanor-react";
+import { Button, Checkbox, Heading } from "@earendil-works/elanor-react";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { useMessages } from "@earendil-works/pi-roam/v1/web";
 import { useId, useMemo, useState } from "react";
@@ -16,6 +16,8 @@ const GROUPS = ["groupNeeds", "groupRunning", "groupDone"] as const;
 /** The dot beside a group's name, in the board's colours. */
 const LOOKS = { groupNeeds: "review", groupRunning: "doing", groupDone: "done" } as const;
 type Group = (typeof GROUPS)[number];
+/** The finished sessions shown until all are asked for. */
+const FINISHED_SHOWN = 20;
 
 /** Where a session belongs: a failure or an issue waiting comes first, then what it does. */
 export function groupOf(session: Pick<SessionRow, "now">, issues: readonly Pick<Issue, "status" | "session">[]): Group {
@@ -40,24 +42,34 @@ export function Sessions({
 	const { t } = useMessages(messages);
 	const label = useId();
 	const [all, setAll] = useState(false);
+	// Where every finished session is shown: another project's list starts short again.
+	const scope = all ? "all" : project;
+	const [fullIn, setFullIn] = useState<string>();
 	const groups = useMemo(() => {
 		const found: Record<Group, { session: SessionRow; issue: Issue | undefined }[]> = {
 			groupNeeds: [],
 			groupRunning: [],
 			groupDone: [],
 		};
+		const issuesOf = Map.groupBy(plan.issues, (issue) => issue.session);
 		const newest = [...places.sessions.values()].sort(
 			(a, b) => (b.activity?.touchedAt ?? 0) - (a.activity?.touchedAt ?? 0),
 		);
 		for (const session of newest) {
 			if (!all && session.project !== project) continue;
-			const issues = plan.issues.filter((issue) => issue.session === session.workspace);
+			const issues = issuesOf.get(session.workspace) ?? [];
 			// The one it works on now, else the last it did.
 			const issue = issues.find(({ status }) => status !== "done") ?? issues.at(-1);
 			found[groupOf(session, issues)].push({ session, issue });
 		}
 		return found;
 	}, [places, plan, project, all]);
+	const shown = {
+		...groups,
+		groupDone: groups.groupDone.filter(
+			({ session }, index) => index < FINISHED_SHOWN || fullIn === scope || session.workspace === open,
+		),
+	};
 	const names = new Map(places.projects.map(({ workspace, name }) => [workspace as string, name]));
 	return (
 		<aside aria-label={t("sessions")} className={styles.sessions}>
@@ -83,7 +95,7 @@ export function Sessions({
 							{t(group)} <span>{groups[group].length}</span>
 						</h3>
 						<ul>
-							{groups[group].map(({ session, issue }) => (
+							{shown[group].map(({ session, issue }) => (
 								<li key={session.workspace}>
 									<button
 										aria-current={session.workspace === open ? "true" : undefined}
@@ -112,6 +124,11 @@ export function Sessions({
 								</li>
 							))}
 						</ul>
+						{shown[group].length === groups[group].length ? null : (
+							<Button density="compact" hierarchy="tertiary" onClick={() => setFullIn(scope)}>
+								{t("allClosed", groups[group].length)}
+							</Button>
+						)}
 					</section>
 				),
 			)}
